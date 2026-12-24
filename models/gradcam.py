@@ -87,6 +87,9 @@ def generate_gradcam(
     try:
         with Image.open(src_path) as img:
             rgb_image = img.convert("RGB")
+            max_vis_dim = 640
+            if max(rgb_image.size) > max_vis_dim:
+                rgb_image.thumbnail((max_vis_dim, max_vis_dim), Image.Resampling.LANCZOS)
             orig_w, orig_h = rgb_image.size
             orig_np = np.array(rgb_image, dtype=np.uint8)
 
@@ -136,8 +139,8 @@ def generate_gradcam(
         heatmap_bgr = cv2.applyColorMap(heatmap_uint8, cv2.COLORMAP_JET)
         heatmap_rgb = cv2.cvtColor(heatmap_bgr, cv2.COLOR_BGR2RGB)
 
-        overlay_rgb = np.uint8(
-            np.clip((1.0 - alpha) * orig_np + alpha * heatmap_rgb, 0, 255)
+        overlay_rgb = cv2.addWeighted(
+            orig_np, 1.0 - alpha, heatmap_rgb, alpha, 0
         )
 
         orig_name = f"{file_prefix}_original.png"
