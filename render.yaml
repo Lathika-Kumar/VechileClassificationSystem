@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install --no-cache-dir -r requirements-prod.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 1 --timeout 120
+    startCommand: waitress-serve --host=0.0.0.0 --port=$PORT --threads=2 app:app
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
