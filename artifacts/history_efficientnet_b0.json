@@ -1,0 +1,31 @@
+{
+  "architecture": "efficientnet_b0",
+  "best_epoch": 3,
+  "best_val_acc": 0.918367,
+  "best_val_loss": 0.233937,
+  "epochs_completed": 3,
+  "training_time_sec": 581.14,
+  "checkpoint_path": "D:\\Projects\\vechile_project\\artifacts\\checkpoints\\efficientnet_b0_best.pth",
+  "history": {
+    "train_loss": [
+      1.214668,
+      0.461445,
+      0.243303
+    ],
+    "train_acc": [
+      0.622222,
+      0.871795,
+      0.924786
+    ],
+    "val_loss": [
+      0.613154,
+      0.315479,
+      0.233937
+    ],
+    "val_acc": [
+      0.802721,
+      0.897959,
+      0.918367
+    ]
+  }
+}

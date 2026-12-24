@@ -1,0 +1,96 @@
+{
+  "name": "efficientnet_b0",
+  "architecture": "efficientnet_b0",
+  "checkpoint_path": "D:\\Projects\\vechile_project\\artifacts\\checkpoints\\efficientnet_b0_best.pth",
+  "classes": [
+    "ambulance",
+    "bike",
+    "bus",
+    "car",
+    "truck"
+  ],
+  "test_samples": 181,
+  "best_val_acc": 0.918367,
+  "best_val_loss": 0.233937,
+  "accuracy": 0.900552,
+  "precision_macro": 0.904969,
+  "recall_macro": 0.8995,
+  "f1_macro": 0.901564,
+  "precision_weighted": 0.902567,
+  "recall_weighted": 0.900552,
+  "f1_weighted": 0.900866,
+  "per_class_report": {
+    "ambulance": {
+      "precision": 0.916667,
+      "recall": 0.88,
+      "f1_score": 0.897959,
+      "support": 25
+    },
+    "bike": {
+      "precision": 1.0,
+      "recall": 0.944444,
+      "f1_score": 0.971429,
+      "support": 36
+    },
+    "bus": {
+      "precision": 0.863636,
+      "recall": 0.95,
+      "f1_score": 0.904762,
+      "support": 40
+    },
+    "car": {
+      "precision": 0.902439,
+      "recall": 0.880952,
+      "f1_score": 0.891566,
+      "support": 42
+    },
+    "truck": {
+      "precision": 0.842105,
+      "recall": 0.842105,
+      "f1_score": 0.842105,
+      "support": 38
+    }
+  },
+  "confusion_matrix": [
+    [
+      22,
+      0,
+      0,
+      1,
+      2
+    ],
+    [
+      0,
+      34,
+      0,
+      2,
+      0
+    ],
+    [
+      1,
+      0,
+      38,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      2,
+      37,
+      3
+    ],
+    [
+      1,
+      0,
+      4,
+      1,
+      32
+    ]
+  ],
+  "total_params": 4013953,
+  "trainable_params": 4013953,
+  "model_size_mb": 15.6,
+  "avg_inference_ms": 30.244,
+  "confusion_matrix_image": "D:\\Projects\\vechile_project\\artifacts\\confusion_matrix_efficientnet_b0.png"
+}

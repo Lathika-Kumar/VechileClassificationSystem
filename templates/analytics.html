@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Model Analytics — VehicleAI{% endblock %}
+{% block page_title %}Model Evaluation &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1">Model Performance &amp; Analytics</h3>
+  <p class="text-muted-ui mb-0">Genuine evaluation metrics computed on the leakage-free test set (181 images)</p>
+</div>
+
+{% if not analytics.available %}
+<div class="card-ui text-center py-5">
+  <i class="bi bi-clipboard-data fs-1 text-muted-ui d-block mb-2"></i>
+  <h5>Evaluation Artifacts Unavailable</h5>
+  <p class="text-muted-ui mb-0">Run <code>python -m training.evaluate --compare</code> to generate real model metrics and plots.</p>
+</div>
+{% else %}
+
+{% if analytics.best_model %}
+<div class="card-ui mb-4 border-primary">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge bg-primary mb-2">Best Newly Trained Model (Selected by Validation Accuracy)</span>
+      <h4 class="fw-bold mb-1">{{ analytics.best_model.name }}</h4>
+      <div class="small text-muted-ui">
+        Validation Acc: <strong>{{ (analytics.best_model.best_val_acc * 100)|round(2) }}%</strong> &bull;
+        Test Acc: <strong>{{ (analytics.best_model.test_accuracy * 100)|round(2) }}%</strong> &bull;
+        Macro F1: <strong>{{ (analytics.best_model.test_f1_macro * 100)|round(2) }}%</strong> &bull;
+        Inference: <strong>{{ analytics.best_model.avg_inference_ms }} ms</strong> &bull;
+        Size: <strong>{{ analytics.best_model.model_size_mb }} MB</strong>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Comparison Table -->
+<div class="card-ui mb-4">
+  <h5 class="fw-semibold mb-3">Architecture Comparison</h5>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle mb-0 theme-aware-table">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Group</th>
+          <th>Val Acc</th>
+          <th>Test Acc</th>
+          <th>Macro Precision</th>
+          <th>Macro Recall</th>
+          <th>Macro F1</th>
+          <th>Inference (ms/img)</th>
+          <th>Size (MB)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in analytics.trained_models + analytics.baseline_models %}
+        <tr>
+          <td class="fw-semibold">{{ m.name }}</td>
+          <td>
+            {% if m.model_group == 'baseline' %}
+              <span class="badge bg-secondary">Baseline</span>
+            {% else %}
+              <span class="badge bg-info text-dark">Trained</span>
+            {% endif %}
+          </td>
+          <td>{{ (m.best_val_acc * 100)|round(2)|string + '%' if m.best_val_acc is not none else 'N/A' }}</td>
+          <td>{{ (m.accuracy * 100)|round(2) }}%</td>
+          <td>{{ (m.precision_macro * 100)|round(2) }}%</td>
+          <td>{{ (m.recall_macro * 100)|round(2) }}%</td>
+          <td>{{ (m.f1_macro * 100)|round(2) }}%</td>
+          <td>{{ m.avg_inference_ms }}</td>
+          <td>{{ m.model_size_mb }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Comparison Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card-ui h-100">
+      <h6 class="fw-semibold mb-3">Accuracy vs Macro F1 (%)</h6>
+      <div style="height: 240px;"><canvas id="perfChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-ui h-100">
+      <h6 class="fw-semibold mb-3">Inference Speed (ms/image)</h6>
+      <div style="height: 240px;"><canvas id="speedChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-ui h-100">
+      <h6 class="fw-semibold mb-3">Checkpoint Size (MB)</h6>
+      <div style="height: 240px;"><canvas id="sizeChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Training Curves -->
+{% if analytics.histories %}
+<div class="card-ui mb-4">
+  <h5 class="fw-semibold mb-3">Training &amp; Validation Curves</h5>
+  <div class="row g-3">
+    {% for arch, hist in analytics.histories.items() %}
+    <div class="col-lg-6">
+      <div class="subcard">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-semibold mb-0">{{ arch }}</h6>
+          <span class="small text-muted-ui">Best Epoch: {{ hist.best_epoch }} | Val Acc: {{ (hist.best_val_acc * 100)|round(2) }}%</span>
+        </div>
+        <div style="height: 210px;"><canvas id="curve_{{ arch }}"></canvas></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Per-Class Reports & Confusion Matrices -->
+<div class="card-ui">
+  <h5 class="fw-semibold mb-3">Per-Class Performance &amp; Confusion Matrices</h5>
+  <div class="row g-4">
+    {% for m in analytics.trained_models + analytics.baseline_models %}
+    <div class="col-12">
+      <div class="subcard">
+        <h6 class="fw-bold mb-3">{{ m.name }} ({{ 'Baseline' if m.model_group == 'baseline' else 'Trained' }})</h6>
+        <div class="row g-3 align-items-center">
+          <div class="col-lg-7">
+            <div class="table-responsive">
+              <table class="table table-sm table-dark mb-0 theme-aware-table">
+                <thead>
+                  <tr>
+                    <th>Class</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1-Score</th>
+                    <th>Support</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for cls_name, metrics in m.per_class_report.items() %}
+                  <tr>
+                    <td class="text-capitalize fw-semibold">{{ cls_name }}</td>
+                    <td>{{ (metrics.precision * 100)|round(2) }}%</td>
+                    <td>{{ (metrics.recall * 100)|round(2) }}%</td>
+                    <td>{{ (metrics.f1_score * 100)|round(2) }}%</td>
+                    <td>{{ metrics.support }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="col-lg-5 text-center">
+            {% if m.confusion_matrix_filename %}
+              <img src="{{ url_for('serve_artifact', filename=m.confusion_matrix_filename) }}" class="vis-img" alt="Confusion matrix for {{ m.name }}">
+            {% else %}
+              <div class="text-muted-ui small">Confusion matrix image unavailable.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if analytics.available %}
+<script>
+const allModels = {{ (analytics.trained_models + analytics.baseline_models) | tojson }};
+const labels = allModels.map(m => m.name);
+
+new Chart(document.getElementById("perfChart"), {
+  type: "bar",
+  data: {
+    labels,
+    datasets: [
+      { label: "Test Acc (%)", data: allModels.map(m => +(m.accuracy * 100).toFixed(2)), backgroundColor: "#6366f1" },
+      { label: "Macro F1 (%)", data: allModels.map(m => +(m.f1_macro * 100).toFixed(2)), backgroundColor: "#22c55e" }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+});
+
+new Chart(document.getElementById("speedChart"), {
+  type: "bar",
+  data: {
+    labels,
+    datasets: [{ label: "ms / image", data: allModels.map(m => m.avg_inference_ms), backgroundColor: "#38bdf8" }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("sizeChart"), {
+  type: "bar",
+  data: {
+    labels,
+    datasets: [{ label: "Size (MB)", data: allModels.map(m => m.model_size_mb), backgroundColor: "#f59e0b" }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+
+const histories = {{ analytics.histories | tojson }};
+Object.entries(histories).forEach(([arch, payload]) => {
+  const h = payload.history;
+  const epochs = h.train_acc.map((_, idx) => `Ep ${idx + 1}`);
+  new Chart(document.getElementById(`curve_${arch}`), {
+    type: "line",
+    data: {
+      labels: epochs,
+      datasets: [
+        { label: "Train Acc", data: h.train_acc.map(v => +(v * 100).toFixed(2)), borderColor: "#6366f1", tension: 0.2 },
+        { label: "Val Acc", data: h.val_acc.map(v => +(v * 100).toFixed(2)), borderColor: "#22c55e", tension: 0.2 },
+        { label: "Train Loss", data: h.train_loss, borderColor: "#f59e0b", borderDash: [4, 4], tension: 0.2, yAxisID: "y1" },
+        { label: "Val Loss", data: h.val_loss, borderColor: "#ef4444", borderDash: [4, 4], tension: 0.2, yAxisID: "y1" }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { type: "linear", position: "left", min: 0, max: 100 },
+        y1: { type: "linear", position: "right", min: 0, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

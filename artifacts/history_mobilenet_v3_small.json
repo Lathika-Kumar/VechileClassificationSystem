@@ -1,0 +1,31 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "best_epoch": 3,
+  "best_val_acc": 0.755102,
+  "best_val_loss": 0.779812,
+  "epochs_completed": 3,
+  "training_time_sec": 206.95,
+  "checkpoint_path": "D:\\Projects\\vechile_project\\artifacts\\checkpoints\\mobilenet_v3_small_best.pth",
+  "history": {
+    "train_loss": [
+      1.218901,
+      0.581492,
+      0.381757
+    ],
+    "train_acc": [
+      0.526496,
+      0.82906,
+      0.887179
+    ],
+    "val_loss": [
+      0.896223,
+      1.236962,
+      0.779812
+    ],
+    "val_acc": [
+      0.659864,
+      0.639456,
+      0.755102
+    ]
+  }
+}

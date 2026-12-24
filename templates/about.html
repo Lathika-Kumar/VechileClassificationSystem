@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}About — VehicleAI{% endblock %}
+{% block page_title %}About VehicleAI{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1">About the Vehicle Classification System</h3>
+  <p class="text-muted-ui mb-0">Architecture, explainability, and engineering overview</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card-ui h-100">
+      <h5 class="fw-semibold mb-2">Project Purpose &amp; Problem Solved</h5>
+      <p class="text-muted-ui">
+        Automates vehicle type recognition from uploaded images across five categories:
+        <strong>Ambulance</strong>, <strong>Bike</strong>, <strong>Bus</strong>, <strong>Car</strong>, and <strong>Truck</strong>.
+        Unlike black-box classifiers, VehicleAI provides calibrated confidence thresholds, Top-3 class probabilities,
+        Grad-CAM visual explanations, and persistent SQLite audit history.
+      </p>
+      <h6 class="fw-semibold mt-3 mb-2">Deep Learning Architectures</h6>
+      <ul class="text-muted-ui small mb-0">
+        <li><strong>ResNet18:</strong> Residual CNN baseline with skip connections (<code>layer4[-1]</code> Grad-CAM).</li>
+        <li><strong>MobileNetV3-Small &amp; Large:</strong> Lightweight depthwise-separable CNNs optimized for fast CPU inference.</li>
+        <li><strong>EfficientNet-B0:</strong> Compound-scaled architecture achieving the highest validation accuracy (91.84%) in Phase 3.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-ui h-100">
+      <h5 class="fw-semibold mb-2">Grad-CAM Explainability &amp; Tech Stack</h5>
+      <p class="text-muted-ui">
+        Gradient-weighted Class Activation Mapping (Grad-CAM) backpropagates the predicted class score into the final
+        convolutional layer to highlight which visual regions (wheels, sirens, cabin, body) drove the decision.
+      </p>
+      <div class="row g-2 mt-2">
+        <div class="col-6"><div class="subcard small"><strong>Backend:</strong> Python, Flask, Werkzeug</div></div>
+        <div class="col-6"><div class="subcard small"><strong>Deep Learning:</strong> PyTorch, Torchvision</div></div>
+        <div class="col-6"><div class="subcard small"><strong>Vision / XAI:</strong> Pillow, OpenCV, Grad-CAM</div></div>
+        <div class="col-6"><div class="subcard small"><strong>Data / UI:</strong> SQLite, Bootstrap 5, Chart.js</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- System Workflow Diagram -->
+<div class="card-ui">
+  <h5 class="fw-semibold mb-3">End-to-End System Workflow</h5>
+  <div class="table-responsive">
+    <svg viewBox="0 0 980 150" style="width: 100%; min-width: 720px; height: auto;" role="img" aria-label="System workflow diagram">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1" />
+        </marker>
+      </defs>
+
+      <rect x="10" y="35" width="150" height="75" rx="12" fill="rgba(99,102,241,0.18)" stroke="#6366f1" stroke-width="2"/>
+      <text x="85" y="68" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">1. Upload Image</text>
+      <text x="85" y="88" text-anchor="middle" fill="#94a3b8" font-size="11">JPG / PNG + Verify</text>
+
+      <line x1="160" y1="72" x2="205" y2="72" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <rect x="208" y="35" width="160" height="75" rx="12" fill="rgba(56,189,248,0.15)" stroke="#38bdf8" stroke-width="2"/>
+      <text x="288" y="68" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">2. Preprocessing</text>
+      <text x="288" y="88" text-anchor="middle" fill="#94a3b8" font-size="11">224x224 + Normalize</text>
+
+      <line x1="368" y1="72" x2="413" y2="72" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <rect x="416" y="35" width="160" height="75" rx="12" fill="rgba(34,197,94,0.15)" stroke="#22c55e" stroke-width="2"/>
+      <text x="496" y="68" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">3. CNN Inference</text>
+      <text x="496" y="88" text-anchor="middle" fill="#94a3b8" font-size="11">Top-3 + Uncertainty</text>
+
+      <line x1="576" y1="72" x2="621" y2="72" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <rect x="624" y="35" width="160" height="75" rx="12" fill="rgba(245,158,11,0.15)" stroke="#f59e0b" stroke-width="2"/>
+      <text x="704" y="68" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">4. Grad-CAM XAI</text>
+      <text x="704" y="88" text-anchor="middle" fill="#94a3b8" font-size="11">Heatmap &amp; Overlay</text>
+
+      <line x1="784" y1="72" x2="829" y2="72" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+
+      <rect x="832" y="35" width="138" height="75" rx="12" fill="rgba(139,92,246,0.18)" stroke="#8b5cf6" stroke-width="2"/>
+      <text x="901" y="68" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">5. SQLite Store</text>
+      <text x="901" y="88" text-anchor="middle" fill="#94a3b8" font-size="11">History &amp; Dashboard</text>
+    </svg>
+  </div>
+</div>
+{% endblock %}

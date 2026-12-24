@@ -1,0 +1,31 @@
+{
+  "architecture": "resnet18",
+  "best_epoch": 3,
+  "best_val_acc": 0.911565,
+  "best_val_loss": 0.271737,
+  "epochs_completed": 3,
+  "training_time_sec": 307.34,
+  "checkpoint_path": "D:\\Projects\\vechile_project\\artifacts\\checkpoints\\resnet18_best.pth",
+  "history": {
+    "train_loss": [
+      0.685968,
+      0.262304,
+      0.151314
+    ],
+    "train_acc": [
+      0.747009,
+      0.912821,
+      0.948718
+    ],
+    "val_loss": [
+      0.485466,
+      0.41021,
+      0.271737
+    ],
+    "val_acc": [
+      0.870748,
+      0.857143,
+      0.911565
+    ]
+  }
+}

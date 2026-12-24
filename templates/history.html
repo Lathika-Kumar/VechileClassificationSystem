@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Prediction History — VehicleAI{% endblock %}
+{% block page_title %}Prediction History{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1">Prediction History</h3>
+    <p class="text-muted-ui mb-0">Total matching records: <strong>{{ paginated.total }}</strong></p>
+  </div>
+  <a href="{{ url_for('export_history', **filters) }}" class="btn btn-outline-success btn-sm">
+    <i class="bi bi-download me-1"></i> Export CSV
+  </a>
+</div>
+
+<!-- Search & Filters -->
+<div class="card-ui mb-4">
+  <form method="get" action="{{ url_for('history') }}" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted-ui">Search (Filename or ID)</label>
+      <input type="text" name="search" value="{{ filters.search }}" class="form-control form-control-sm" placeholder="e.g. car.png or ID">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted-ui">Vehicle Class</label>
+      <select name="vehicle_class" class="form-select form-select-sm">
+        <option value="">All Classes</option>
+        {% for cls in classes %}
+          <option value="{{ cls }}" {% if filters.vehicle_class == cls %}selected{% endif %}>{{ cls|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted-ui">Model</label>
+      <select name="architecture" class="form-select form-select-sm">
+        <option value="">All Models</option>
+        {% for arch in paginated.architectures %}
+          <option value="{{ arch }}" {% if filters.architecture == arch %}selected{% endif %}>{{ arch }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted-ui">Confidence</label>
+      <select name="confidence_level" class="form-select form-select-sm">
+        <option value="">All Levels</option>
+        <option value="high" {% if filters.confidence_level == 'high' %}selected{% endif %}>High</option>
+        <option value="medium" {% if filters.confidence_level == 'medium' %}selected{% endif %}>Medium</option>
+        <option value="low" {% if filters.confidence_level == 'low' %}selected{% endif %}>Low</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted-ui">Sort</label>
+      <select name="sort" class="form-select form-select-sm">
+        <option value="newest" {% if filters.sort != 'oldest' %}selected{% endif %}>Newest First</option>
+        <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted-ui">From Date</label>
+      <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted-ui">To Date</label>
+      <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-6 d-flex gap-2 justify-content-end">
+      <a href="{{ url_for('history') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+      <button type="submit" class="btn btn-primary btn-sm px-4">
+        <i class="bi bi-funnel me-1"></i> Apply Filters
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card-ui">
+  {% if paginated.items %}
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle mb-0 theme-aware-table">
+      <thead>
+        <tr>
+          <th>Thumbnail</th>
+          <th>Prediction ID</th>
+          <th>Filename</th>
+          <th>Category</th>
+          <th>Confidence</th>
+          <th>Model</th>
+          <th>Time (ms)</th>
+          <th>Timestamp (UTC)</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in paginated.items %}
+        <tr>
+          <td><img src="{{ url_for('static', filename=item.original_image_ref) }}" class="thumb-img" alt="{{ item.original_filename }}"></td>
+          <td><code class="small">{{ item.id[:10] }}...</code></td>
+          <td class="text-truncate" style="max-width: 170px;">{{ item.original_filename }}</td>
+          <td><span class="badge bg-primary text-capitalize">{{ item.predicted_class }}</span></td>
+          <td>
+            <span class="badge {{ 'bg-success' if item.confidence_level == 'high' else ('bg-warning text-dark' if item.confidence_level == 'medium' else 'bg-danger') }}">
+              {{ item.confidence_percent }}%
+            </span>
+          </td>
+          <td class="small">{{ item.model_architecture }}</td>
+          <td>{{ item.processing_time_ms }}</td>
+          <td class="small">{{ item.created_at }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('prediction_detail', prediction_id=item.id) }}" class="btn btn-outline-info btn-sm">
+              <i class="bi bi-eye"></i> View
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDelete('{{ item.id }}', '{{ item.original_filename }}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if paginated.total_pages > 1 %}
+  <nav class="mt-4 d-flex justify-content-center">
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {% if paginated.page <= 1 %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('history', page=paginated.page - 1, **filters) }}">Previous</a>
+      </li>
+      {% for p in range(1, paginated.total_pages + 1) %}
+        <li class="page-item {% if p == paginated.page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('history', page=p, **filters) }}">{{ p }}</a>
+        </li>
+      {% endfor %}
+      <li class="page-item {% if paginated.page >= paginated.total_pages %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('history', page=paginated.page + 1, **filters) }}">Next</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="text-center py-5 text-muted-ui">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    <p class="mb-2">No prediction records match your current filters.</p>
+    <a href="{{ url_for('classify') }}" class="btn btn-primary btn-sm">Classify a Vehicle Image</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Confirm Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Delete prediction record for <strong id="deleteFilename"></strong> and remove its saved image assets?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="post">
+          <button type="submit" class="btn btn-danger btn-sm">Delete Record</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(id, filename) {
+  document.getElementById("deleteFilename").textContent = filename;
+  document.getElementById("deleteForm").action = `/history/${id}/delete`;
+  new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+</script>
+{% endblock %}
