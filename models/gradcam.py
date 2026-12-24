@@ -7,7 +7,6 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import cv2
 import numpy as np
 import torch
 import torch.nn as nn
@@ -36,6 +35,15 @@ class GradCAMResult:
     target_layer_name: str
     width: int
     height: int
+
+
+def _apply_jet_colormap(gray_uint8: np.ndarray) -> np.ndarray:
+    """Map a 2D uint8 array (0..255) to an RGB JET heatmap using pure NumPy."""
+    x = gray_uint8.astype(np.float32) / 255.0
+    r = np.clip(1.5 - np.abs(4.0 * x - 3.0), 0.0, 1.0)
+    g = np.clip(1.5 - np.abs(4.0 * x - 2.0), 0.0, 1.0)
+    b = np.clip(1.5 - np.abs(4.0 * x - 1.0), 0.0, 1.0)
+    return np.uint8(np.stack([r, g, b], axis=-1) * 255.0)
 
 
 def get_target_layer(loaded_model: LoadedModel) -> tuple[nn.Module, str]:
@@ -91,14 +99,14 @@ def generate_gradcam(
             if max(rgb_image.size) > max_vis_dim:
                 rgb_image.thumbnail((max_vis_dim, max_vis_dim), Image.Resampling.LANCZOS)
             orig_w, orig_h = rgb_image.size
-            orig_np = np.array(rgb_image, dtype=np.uint8)
+            orig_pil = rgb_image.copy()
 
         transform = build_transform(
             image_size=loaded_model.image_size,
             mean=loaded_model.mean,
             std=loaded_model.std,
         )
-        input_tensor = transform(rgb_image).unsqueeze(0).to(loaded_model.device)
+        input_tensor = transform(orig_pil).unsqueeze(0).to(loaded_model.device)
 
         loaded_model.model.zero_grad(set_to_none=True)
         with torch.enable_grad():
@@ -128,28 +136,24 @@ def generate_gradcam(
         else:
             cam_norm = np.zeros_like(cam_np, dtype=np.float32)
 
-        cam_resized = cv2.resize(
-            cam_norm.astype(np.float32),
-            (orig_w, orig_h),
-            interpolation=cv2.INTER_CUBIC,
+        cam_uint8 = np.uint8(np.clip(cam_norm, 0.0, 1.0) * 255.0)
+        cam_resized = np.array(
+            Image.fromarray(cam_uint8).resize(
+                (orig_w, orig_h), Image.Resampling.BICUBIC
+            ),
+            dtype=np.uint8,
         )
-        cam_resized = np.clip(cam_resized, 0.0, 1.0)
-
-        heatmap_uint8 = np.uint8(255 * cam_resized)
-        heatmap_bgr = cv2.applyColorMap(heatmap_uint8, cv2.COLORMAP_JET)
-        heatmap_rgb = cv2.cvtColor(heatmap_bgr, cv2.COLOR_BGR2RGB)
-
-        overlay_rgb = cv2.addWeighted(
-            orig_np, 1.0 - alpha, heatmap_rgb, alpha, 0
-        )
+        heatmap_rgb = _apply_jet_colormap(cam_resized)
+        heatmap_pil = Image.fromarray(heatmap_rgb)
+        overlay_pil = Image.blend(orig_pil, heatmap_pil, alpha=alpha)
 
         orig_name = f"{file_prefix}_original.png"
         heat_name = f"{file_prefix}_heatmap.png"
         over_name = f"{file_prefix}_overlay.png"
 
-        Image.fromarray(orig_np).save(out_dir / orig_name)
-        Image.fromarray(heatmap_rgb).save(out_dir / heat_name)
-        Image.fromarray(overlay_rgb).save(out_dir / over_name)
+        orig_pil.save(out_dir / orig_name)
+        heatmap_pil.save(out_dir / heat_name)
+        overlay_pil.save(out_dir / over_name)
 
         return GradCAMResult(
             original_filename=orig_name,
