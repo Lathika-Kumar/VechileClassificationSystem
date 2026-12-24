@@ -57,6 +57,7 @@ class Config:
         os.environ.get("GRADCAM_DIR"),
         BASE_DIR / "static" / "images" / "gradcam",
     )
+    DATABASE_URL: str | None = os.environ.get("DATABASE_URL") or None
     DATABASE_PATH: Path = _resolve_path(
         os.environ.get("DATABASE_PATH"),
         BASE_DIR / "instance" / "predictions.db",

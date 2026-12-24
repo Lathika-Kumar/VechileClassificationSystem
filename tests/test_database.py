@@ -9,6 +9,11 @@ import pytest
 
 from app import create_app
 from database import init_db
+from database.models import (
+    _ConnectionAdapter,
+    is_postgres_target,
+    normalize_postgres_url,
+)
 from services import query_predictions, save_prediction
 
 
@@ -68,3 +73,25 @@ def test_database_persists_across_app_restart(isolated_env, synthetic_png: Path)
     assert res.total == 1
     assert res.items[0]["original_filename"] == "restart_test.png"
     assert app2.test_client().get("/history").status_code == 200
+
+
+def test_postgres_url_detection_and_sql_placeholder_adapter():
+    assert is_postgres_target("postgres://user:pw@host/db") is True
+    assert is_postgres_target("postgresql://user:pw@host/db") is True
+    assert is_postgres_target(Path("instance/predictions.db")) is False
+    assert (
+        normalize_postgres_url("postgres://user:pw@host/db")
+        == "postgresql://user:pw@host/db"
+    )
+
+    recorded = []
+
+    class DummyConn:
+        def execute(self, sql, params):
+            recorded.append((sql, params))
+            return None
+
+    adapter = _ConnectionAdapter(DummyConn(), is_pg=True)
+    adapter.execute("SELECT * FROM predictions WHERE id = ?", ("abc",))
+    assert recorded[0][0] == "SELECT * FROM predictions WHERE id = %s"
+    assert recorded[0][1] == ("abc",)

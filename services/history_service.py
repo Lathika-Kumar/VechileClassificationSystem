@@ -173,9 +173,9 @@ def query_predictions(
     with get_connection(db_path) as conn:
         total = int(
             conn.execute(
-                f"SELECT COUNT(*) FROM predictions {where_sql}",
+                f"SELECT COUNT(*) AS cnt FROM predictions {where_sql}",
                 params,
-            ).fetchone()[0]
+            ).fetchone()["cnt"]
         )
 
         rows = conn.execute(
@@ -199,7 +199,7 @@ def query_predictions(
         page=min(safe_page, total_pages),
         per_page=safe_per_page,
         total_pages=total_pages,
-        architectures=[r[0] for r in arch_rows],
+        architectures=[r["model_architecture"] for r in arch_rows],
     )
 
 

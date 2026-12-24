@@ -75,8 +75,12 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     gradcam_dir = Path(app.config["GRADCAM_DIR"])
     gradcam_dir.mkdir(parents=True, exist_ok=True)
     artifacts_dir = Path(app.config["ARTIFACTS_DIR"])
-    db_path = Path(app.config["DATABASE_PATH"])
-    init_db(db_path)
+    db_target: Path | str = (
+        app.config["DATABASE_URL"]
+        if app.config.get("DATABASE_URL")
+        else Path(app.config["DATABASE_PATH"])
+    )
+    init_db(db_target)
 
     loaded_model = None
     model_load_error: str | None = None
@@ -129,7 +133,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
                 "device": str(loaded_model.device) if loaded_model else None,
                 "classes": list(loaded_model.classes) if loaded_model else [],
                 "image_size": loaded_model.image_size if loaded_model else None,
-                "database": str(db_path.name),
+                "database": "postgresql" if isinstance(db_target, str) else db_target.name,
                 "error": model_load_error,
             }
         ), (200 if classifier.is_ready else 503)
@@ -185,7 +189,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
                     loaded_model=loaded_model,
                     upload_dir=upload_dir,
                     gradcam_dir=gradcam_dir,
-                    db_path=db_path,
+                    db_path=db_target,
                     allowed_extensions=app.config["ALLOWED_EXTENSIONS"],
                 )
                 pred = pipeline_res.prediction
@@ -233,7 +237,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     @app.route("/dashboard", methods=["GET"])
     def dashboard():
-        stats = get_dashboard_stats(db_path)
+        stats = get_dashboard_stats(db_target)
         return render_template(
             "dashboard.html",
             active_page="dashboard",
@@ -269,7 +273,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         page = request.args.get("page", 1, type=int)
 
         paginated = query_predictions(
-            db_path=db_path,
+            db_path=db_target,
             search=search,
             vehicle_class=vehicle_class,
             architecture=architecture,
@@ -299,7 +303,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     @app.route("/history/<prediction_id>", methods=["GET"])
     def prediction_detail(prediction_id: str):
-        record = get_prediction_by_id(db_path, prediction_id)
+        record = get_prediction_by_id(db_target, prediction_id)
         if record is None:
             flash("Prediction record not found.", "warning")
             return redirect(url_for("history"))
@@ -313,7 +317,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     def delete_history_record(prediction_id: str):
         managed_static_root = gradcam_dir.parent.parent
         deleted = delete_prediction(
-            db_path=db_path,
+            db_path=db_target,
             prediction_id=prediction_id,
             managed_static_dir=managed_static_root,
         )
@@ -326,7 +330,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     @app.route("/history/export", methods=["GET"])
     def export_history():
         csv_data = export_predictions_csv(
-            db_path=db_path,
+            db_path=db_target,
             search=request.args.get("search", "").strip(),
             vehicle_class=request.args.get("vehicle_class", "").strip(),
             architecture=request.args.get("architecture", "").strip(),
