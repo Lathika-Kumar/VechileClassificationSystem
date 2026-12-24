@@ -108,6 +108,24 @@ def generate_gradcam(
         )
         input_tensor = transform(orig_pil).unsqueeze(0).to(loaded_model.device)
 
+        # Only target_layer and downstream head need gradients for Grad-CAM,
+        # avoiding retaining activations for all earlier backbone blocks.
+        prev_grad_flags = {
+            name: param.requires_grad
+            for name, param in loaded_model.model.named_parameters()
+        }
+        target_param_ids = {id(p) for p in target_layer.parameters()}
+        head_modules = [
+            getattr(loaded_model.model, attr, None)
+            for attr in ("fc", "classifier")
+        ]
+        for head in head_modules:
+            if head is not None:
+                target_param_ids.update(id(p) for p in head.parameters())
+
+        for param in loaded_model.model.parameters():
+            param.requires_grad_(id(param) in target_param_ids)
+
         loaded_model.model.zero_grad(set_to_none=True)
         with torch.enable_grad():
             logits = loaded_model.model(input_tensor)
@@ -173,5 +191,8 @@ def generate_gradcam(
     finally:
         fwd_handle.remove()
         bwd_handle.remove()
+        for name, param in loaded_model.model.named_parameters():
+            if "prev_grad_flags" in locals() and name in prev_grad_flags:
+                param.requires_grad_(prev_grad_flags[name])
         loaded_model.model.zero_grad(set_to_none=True)
         gc.collect()
