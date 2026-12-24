@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
+
+import torch
 
 from flask import (
     Flask,
@@ -55,6 +58,12 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         static_folder="static",
     )
     app.config.from_object(config_class)
+
+    if os.environ.get("TORCH_NUM_THREADS"):
+        try:
+            torch.set_num_threads(int(os.environ["TORCH_NUM_THREADS"]))
+        except (ValueError, RuntimeError):
+            pass
 
     if not config_class.SECRET_KEY_FROM_ENV:
         logger.warning(

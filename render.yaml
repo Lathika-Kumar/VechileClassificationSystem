@@ -3,8 +3,8 @@ services:
     name: vehicle-ai-classifier
     runtime: python
     plan: free
-    buildCommand: pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    buildCommand: pip install --no-cache-dir -r requirements-prod.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -15,3 +15,9 @@ services:
         value: "false"
       - key: MODEL_PATH
         value: artifacts/checkpoints/efficientnet_b0_best.pth
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: TORCH_NUM_THREADS
+        value: "1"

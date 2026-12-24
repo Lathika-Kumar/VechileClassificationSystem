@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -166,3 +167,4 @@ def generate_gradcam(
         fwd_handle.remove()
         bwd_handle.remove()
         loaded_model.model.zero_grad(set_to_none=True)
+        gc.collect()
