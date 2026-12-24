@@ -33,12 +33,19 @@ class Config:
 
     FLASK_ENV: str = os.environ.get("FLASK_ENV", "production")
     DEBUG: bool = _parse_bool(os.environ.get("FLASK_DEBUG"), default=False)
-    HOST: str = os.environ.get("FLASK_HOST", "127.0.0.1")
-    PORT: int = int(os.environ.get("FLASK_PORT", "5000"))
+    PORT: int = int(os.environ.get("PORT") or os.environ.get("FLASK_PORT", "5000"))
+    HOST: str = os.environ.get(
+        "FLASK_HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
+    )
 
     # Model & Dataset paths
+    _DEFAULT_MODEL: Path = (
+        BASE_DIR / "vehicle_classifier.pth"
+        if (BASE_DIR / "vehicle_classifier.pth").exists()
+        else BASE_DIR / "artifacts" / "checkpoints" / "efficientnet_b0_best.pth"
+    )
     MODEL_PATH: Path = _resolve_path(
-        os.environ.get("MODEL_PATH"), BASE_DIR / "vehicle_classifier.pth"
+        os.environ.get("MODEL_PATH"), _DEFAULT_MODEL
     )
     DATASET_DIR: Path = _resolve_path(
         os.environ.get("DATASET_DIR"), BASE_DIR / "dataset"
